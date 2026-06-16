@@ -1,0 +1,60 @@
+<!doctype html><html lang="zh"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>日本 Yolobox 用户分布地图（都道府县）</title>
+<script src="https://cdn.jsdelivr.net/npm/echarts@5/dist/echarts.min.js"></script>
+<style>
+ body{font-family:"Noto Sans CJK SC","PingFang SC",Helvetica,Arial,sans-serif;margin:0;background:#fff;color:#1b2a3a}
+ .wrap{max-width:1000px;margin:0 auto;padding:18px 22px}
+ h1{font-size:22px;margin:6px 0 2px}
+ .sub{color:#6b7a8d;font-size:14px;margin-bottom:14px}
+ .tabs{display:inline-flex;border:1px solid #d8dee6;border-radius:10px;overflow:hidden;margin-bottom:8px}
+ .tabs button{border:0;background:#fff;padding:9px 18px;font-size:15px;cursor:pointer;color:#42566b}
+ .tabs button.on{background:#c0392b;color:#fff;font-weight:700}
+ #map{width:100%;height:760px}
+ .note{color:#94a0ac;font-size:12px;margin-top:6px}
+</style></head>
+<body><div class="wrap">
+ <h1>🗾 日本 Yolobox 用户分布地图（都道府县レベル）</h1>
+ <div class="sub">基于「日本重点分析」去重后数据 · 深色＝设备数量多 · 悬停查看各县数量</div>
+ <div class="tabs">
+   <button id="b1" class="on" onclick="setLayer(1)">全量（去重后 1,241 台）</button>
+   <button id="b2" onclick="setLayer(2)">企业域名用户（342 台）</button>
+ </div>
+ <div id="map"></div>
+ <div class="note" id="note">※ 另有 5 台（全量）/ 1 台（企业）所在市区无法归属都道府县，未在地图着色。</div>
+</div>
+<script>
+const L1={1:26,2:5,3:4,4:23,5:0,6:2,7:4,8:17,9:18,10:11,11:45,12:38,13:603,14:51,15:8,16:2,17:8,18:6,19:5,20:8,21:9,22:49,23:47,24:13,25:5,26:22,27:84,28:26,29:2,30:0,31:1,32:5,33:4,34:14,35:8,36:0,37:7,38:6,39:3,40:19,41:1,42:0,43:14,44:5,45:0,46:3,47:5};
+const L2={1:6,2:2,3:2,4:8,5:0,6:0,7:2,8:5,9:4,10:1,11:14,12:13,13:178,14:13,15:3,16:1,17:2,18:5,19:1,20:2,21:1,22:6,23:11,24:3,25:0,26:10,27:13,28:7,29:0,30:0,31:0,32:0,33:2,34:5,35:3,36:0,37:3,38:3,39:1,40:4,41:0,42:0,43:2,44:3,45:0,46:0,47:2};
+const chart=echarts.init(document.getElementById('map'));
+let geo=null, cur=1;
+const GEO_URLS=["https://cdn.jsdelivr.net/gh/dataofjapan/land/japan.geojson",
+                "https://raw.githubusercontent.com/dataofjapan/land/master/japan.geojson"];
+async function load(){
+  for(const u of GEO_URLS){try{const r=await fetch(u);if(r.ok){geo=await r.json();break;}}catch(e){}}
+  if(!geo){document.getElementById('map').innerHTML='<p style="color:#c0392b">地图边界加载失败，请确认网络可访问 jsdelivr/github。</p>';return;}
+  echarts.registerMap('japan',geo,{});
+  render();
+}
+function render(){
+  const counts=cur===1?L1:L2;
+  const nameById={}, jaById={};
+  geo.features.forEach(f=>{const p=f.properties;nameById[p.id]=p.nam;jaById[p.id]=p.nam_ja;});
+  const data=geo.features.map(f=>{const id=f.properties.id;return{name:f.properties.nam,value:counts[id]||0,nam_ja:f.properties.nam_ja};});
+  const mx=Math.max(...Object.values(counts));
+  chart.setOption({
+    tooltip:{trigger:'item',formatter:p=>`${p.data&&p.data.nam_ja||''} ${p.name}<br/><b>设备数量：${(p.value||0)} 台</b>`},
+    visualMap:{min:0,max:mx,left:24,bottom:24,calculable:true,
+      inRange:{color:['#fff5f0','#fdc9b4','#fc8d6a','#ef3b2c','#a50f15','#67000d']},
+      text:[mx+' 台',''],textStyle:{color:'#42566b'}},
+    series:[{type:'map',map:'japan',nameProperty:'nam',roam:true,zoom:1.15,
+      label:{show:false},
+      itemStyle:{borderColor:'#9aa6b2',borderWidth:.4,areaColor:'#f0f2f5'},
+      emphasis:{label:{show:false},itemStyle:{areaColor:'#2b6cb0'}},
+      data:data}]
+  },true);
+}
+function setLayer(n){cur=n;document.getElementById('b1').className=n===1?'on':'';document.getElementById('b2').className=n===2?'on':'';if(geo)render();}
+window.addEventListener('resize',()=>chart.resize());
+load();
+</script></body></html>
